@@ -229,7 +229,7 @@ export function OfferApplicationsPage() {
                       onClick={() =>
                         confirm({
                           title: 'Rechazar postulación',
-                          description: `Se rechazará la postulación de ${application.student.firstName} ${application.student.lastNameInitial}. La persona recibirá una notificación.`,
+                          description: `Se rechazará la postulación de ${application.student.firstName} ${application.student.lastNameInitial} La persona recibirá una notificación.`,
                           confirmLabel: 'Rechazar',
                           tone: 'danger',
                           onConfirm: () => reject.mutate(application.id),
