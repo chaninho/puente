@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { api } from '@/lib/api'
 import type { CommuneOption } from '@/lib/types'
 import { Field, Select } from '@/components/ui'
@@ -26,6 +26,11 @@ export function RegionCommuneFields({
     if (selected) setRegion(selected.region)
   }, [communeId, communes])
 
+  const availableRegions = useMemo(() => {
+    const regionsWithCommunes = new Set((communes ?? []).map((commune) => commune.region))
+    return (regions.data ?? []).filter((name) => regionsWithCommunes.has(name))
+  }, [communes, regions.data])
+
   const availableCommunes = (communes ?? []).filter((commune) => commune.region === region)
 
   return (
@@ -40,7 +45,7 @@ export function RegionCommuneFields({
           }}
         >
           <option value="">Selecciona una región</option>
-          {regions.data?.map((name) => (
+          {availableRegions.map((name) => (
             <option key={name} value={name}>
               {name}
             </option>
