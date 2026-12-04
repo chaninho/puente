@@ -99,7 +99,7 @@ Propuesta futura, configurable y sujeta a validación:
 - Suscripción mensual.
 - Pack de conexiones adicionales.
 
-El modelo es una propuesta sujeta a validación legal. En el prototipo los cupos están deshabilitados: las conexiones son ilimitadas y no se realizan cobros. Stripe queda preparado como proveedor de gestión de pagos, pero desactivado.
+El modelo es una propuesta sujeta a validación legal y aprobación por parte de los patrocinadores, totalmente flexible. En el prototipo los cupos están deshabilitados: las conexiones son ilimitadas y no se realizan cobros. Stripe queda preparado como proveedor de gestión de pagos, pero desactivado.
 
 ## Demo
 
