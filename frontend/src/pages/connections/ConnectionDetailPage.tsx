@@ -25,6 +25,7 @@ import type {
   MyRating,
   Tag,
   TagTargetRole,
+  TagType,
 } from '@/lib/types'
 import {
   Alert,
@@ -54,6 +55,7 @@ export function ConnectionDetailPage() {
   const queryClient = useQueryClient()
   const [ratingOpen, setRatingOpen] = useState(false)
   const [tagId, setTagId] = useState('')
+  const [tagType, setTagType] = useState<TagType | ''>('')
   const [score, setScore] = useState<number>(5)
   const [comments, setComments] = useState('')
   const { confirm, dialog } = useConfirmDialog()
@@ -304,6 +306,7 @@ export function ConnectionDetailPage() {
               <Button
                 onClick={() => {
                   setTagId(data.myRating?.tagId ?? '')
+                  setTagType(data.myRating?.tagType ?? '')
                   setScore(data.myRating?.score ?? 5)
                   setComments('')
                   setRatingOpen(true)
@@ -469,6 +472,11 @@ export function ConnectionDetailPage() {
         open={ratingOpen}
         onOpenChange={setRatingOpen}
         targetRole={ratingTargetRole}
+        tagType={tagType}
+        onTagTypeChange={(value) => {
+          setTagType(value)
+          setTagId('')
+        }}
         tagId={tagId}
         onTagChange={setTagId}
         score={score}
@@ -487,6 +495,8 @@ function RatingModal({
   open,
   onOpenChange,
   targetRole,
+  tagType,
+  onTagTypeChange,
   tagId,
   onTagChange,
   score,
@@ -500,6 +510,8 @@ function RatingModal({
   open: boolean
   onOpenChange: (open: boolean) => void
   targetRole: TagTargetRole
+  tagType: TagType | ''
+  onTagTypeChange: (value: TagType) => void
   tagId: string
   onTagChange: (value: string) => void
   score: number
@@ -517,15 +529,10 @@ function RatingModal({
       (await api.get<Tag[]>('/catalogs/etiquetas', { params: { targetRole } })).data,
   })
 
-  const grouped = useMemo(() => {
-    const map = new Map<string, Tag[]>()
-    for (const tag of tags.data ?? []) {
-      const list = map.get(tag.type) ?? []
-      list.push(tag)
-      map.set(tag.type, list)
-    }
-    return [...map.entries()]
-  }, [tags.data])
+  const availableTags = useMemo(
+    () => (tags.data ?? []).filter((tag) => tag.type === tagType),
+    [tags.data, tagType],
+  )
 
   return (
     <Modal
@@ -571,17 +578,42 @@ function RatingModal({
           </Field>
         )}
 
-        <Field label="Etiqueta" hint="Elige una sola etiqueta que resuma tu experiencia.">
-          <Select value={tagId} onChange={(event) => onTagChange(event.target.value)}>
-            <option value="">Selecciona…</option>
-            {grouped.map(([type, items]) => (
-              <optgroup key={type} label={tagTypeLabel[type as keyof typeof tagTypeLabel]}>
-                {items.map((tag) => (
-                  <option key={tag.id} value={tag.id}>
-                    {tag.text}
-                  </option>
-                ))}
-              </optgroup>
+        <Field label="Tipo de etiqueta" hint="Primero elige si la experiencia fue positiva o negativa.">
+          <div className="flex gap-2">
+            {(['Positiva', 'Negativa'] as TagType[]).map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => onTagTypeChange(value)}
+                className={cn(
+                  'flex h-11 flex-1 items-center justify-center rounded-2xl border text-sm font-bold transition',
+                  tagType === value
+                    ? value === 'Positiva'
+                      ? 'border-primary bg-primary-soft text-primary-dark'
+                      : 'border-danger bg-danger/10 text-danger'
+                    : 'border-line bg-surface text-muted hover:border-primary/40',
+                )}
+              >
+                {tagTypeLabel[value]}
+              </button>
+            ))}
+          </div>
+        </Field>
+
+        <Field
+          label="Etiqueta"
+          hint={tagType ? 'Elige una sola etiqueta que resuma tu experiencia.' : 'Primero elige el tipo de etiqueta.'}
+        >
+          <Select
+            value={tagId}
+            disabled={!tagType}
+            onChange={(event) => onTagChange(event.target.value)}
+          >
+            <option value="">{tagType ? 'Selecciona…' : 'Elige primero el tipo'}</option>
+            {availableTags.map((tag) => (
+              <option key={tag.id} value={tag.id}>
+                {tag.text}
+              </option>
             ))}
           </Select>
         </Field>

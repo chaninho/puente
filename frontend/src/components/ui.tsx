@@ -149,7 +149,7 @@ function collectOptions(children: ReactNode): SelectOption[] {
   Children.forEach(children, (child) => {
     if (!isValidElement(child)) return
 
-    if (child.type === Fragment) {
+    if (child.type === Fragment || child.type === 'optgroup') {
       options.push(...collectOptions((child.props as { children?: ReactNode }).children))
       return
     }
