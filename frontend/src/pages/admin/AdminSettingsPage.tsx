@@ -41,7 +41,7 @@ const groups: { title: string; icon: React.ReactNode; description: string; field
       {
         key: 'Conexion.SinRespuestaDias',
         label: 'Días para cerrar por falta de respuesta',
-        hint: 'Es el plazo de contacto para conexiones por oferta (o sin tiempo estimado). También define cuántos días hay para responder o cerrar por «Sin respuesta» desde que se cumple el plazo de contacto.',
+        hint: 'Es el plazo de contacto para ofertas sin fecha o indefinidas (en ofertas con fecha se usa como tope hasta el inicio del trabajo). También define cuántos días hay para responder o cerrar por «Sin respuesta» desde que se cumple el plazo de contacto.',
         type: 'number',
         min: 1,
         max: 90,

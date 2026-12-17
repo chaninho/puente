@@ -219,7 +219,7 @@ export function ConnectionDetailPage() {
               {!data.permissions.canRespondContact && data.contactResponseAvailableAt && (
                 <Alert tone="info" title="Aún no puedes responder" className="mt-4">
                   {data.modality === 'Oferta'
-                    ? 'Esta conexión viene de una postulación a oferta, por lo que aplica el plazo de contacto configurado.'
+                    ? 'El plazo de contacto se calcula según la fecha de inicio del trabajo o el tiempo configurado.'
                     : data.estimatedContactTime
                       ? `El empleador indicó que te contactará dentro de «${data.estimatedContactTime}» desde que aceptaste la invitación.`
                       : 'Aplica el plazo de contacto configurado.'}{' '}

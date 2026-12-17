@@ -38,6 +38,7 @@ public sealed class GateService(
         {
             var pendingContacts = await connections.QueryNoTracking()
                 .Include(c => c.Proposal)
+                .Include(c => c.Offer)
                 .Where(c => c.StudentId == userId
                             && c.Status == ConnectionStatus.EnCurso
                             && c.StudentContacted == null)

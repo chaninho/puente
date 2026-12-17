@@ -546,6 +546,7 @@ public sealed class ConnectionService(
 
         var candidates = await connections.Query()
             .Include(c => c.Proposal)
+            .Include(c => c.Offer)
             .Where(c => c.Status == ConnectionStatus.EnCurso)
             .ToListAsync(cancellationToken);
 

@@ -13,12 +13,33 @@ public static class ConnectionTiming
     {
         var isOffer = connection.Modality == ConnectionModality.Oferta
                       || connection.Proposal?.Origin == ProposalOrigin.Postulacion;
+        var isDirectWithOffer = !isOffer && connection.Offer is not null;
 
-        var days = isOffer
-            ? configuredDays
-            : GetDirectContactDays(connection.Proposal?.EstimatedContactTime) ?? configuredDays;
+        if (isOffer || isDirectWithOffer)
+        {
+            if (isDirectWithOffer)
+            {
+                var estimatedDays = GetDirectContactDays(connection.Proposal?.EstimatedContactTime);
+                if (estimatedDays is not null)
+                    return connection.AcceptedAt.AddDays(Math.Max(0, estimatedDays.Value));
+            }
 
-        return connection.AcceptedAt.AddDays(Math.Max(0, days));
+            var offerDate = connection.Offer?.StartDate ?? connection.Offer?.EndDate;
+            if (offerDate is { } date)
+            {
+                var acceptedDate = DateOnly.FromDateTime(connection.AcceptedAt);
+                if (date <= acceptedDate) return connection.AcceptedAt;
+
+                var daysUntilStart = date.DayNumber - acceptedDate.DayNumber;
+                var days = Math.Min(Math.Max(0, configuredDays), daysUntilStart);
+                return connection.AcceptedAt.AddDays(Math.Max(0, days));
+            }
+
+            return connection.AcceptedAt.AddDays(Math.Max(0, configuredDays));
+        }
+
+        var directDays = GetDirectContactDays(connection.Proposal?.EstimatedContactTime) ?? configuredDays;
+        return connection.AcceptedAt.AddDays(Math.Max(0, directDays));
     }
 
     public static DateTime GetContactResponseCloseAt(Connection connection, int configuredDays)
