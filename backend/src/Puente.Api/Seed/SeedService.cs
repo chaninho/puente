@@ -220,6 +220,7 @@ public sealed class SeedService(
             [ConfigKeys.GateDiasEspera] = "7",
             [ConfigKeys.SinRespuestaDias] = "7",
             [ConfigKeys.CalificacionVentanaDias] = "7",
+            [ConfigKeys.CalificacionEsperaDias] = "7",
             [ConfigKeys.PenalizacionAdvertenciaUmbral] = "3",
             [ConfigKeys.PenalizacionSuspensionUmbral] = "5",
             [ConfigKeys.PenalizacionSuspensionDias] = "7",

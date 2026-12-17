@@ -264,7 +264,7 @@ public sealed class ConnectionService(
             isEmployer && connection.Status == ConnectionStatus.EnCurso
                        && connection.StudentContacted == true
                        && connection.EmployerAgreement is null,
-            CanRate(connection, isStudent, now),
+            CanRate(connection, isStudent, now, windowDays),
             isStudent && gateStatus.CanAcceptConnections,
             isEmployer && gateStatus.CanPublishOffers,
             gateStatus.Message);
@@ -387,7 +387,8 @@ public sealed class ConnectionService(
         }
         else
         {
-            connection.RatingAvailableAt = ComputeRatingAvailableAt(connection, now);
+            var esperaDias = await configuration.GetIntAsync(ConfigKeys.CalificacionEsperaDias, 7, cancellationToken);
+            connection.RatingAvailableAt = ComputeRatingAvailableAt(connection, now, esperaDias);
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -427,9 +428,17 @@ public sealed class ConnectionService(
             throw new NotFoundException("La conexión no existe.");
 
         var now = DateTime.UtcNow;
+        var windowDays = await configuration.GetIntAsync(ConfigKeys.CalificacionVentanaDias, 7, cancellationToken);
 
-        if (!CanRate(connection, isStudent, now))
-            throw new ConflictException("La calificación aún no está disponible para esta conexión.");
+        if (!CanRate(connection, isStudent, now, windowDays))
+        {
+            var expired = connection.EmployerAgreement == true
+                          && connection.RatingAvailableAt is { } available
+                          && now >= available.AddDays(Math.Max(1, windowDays));
+            throw new ConflictException(expired
+                ? "El plazo para calificar esta conexión ya venció."
+                : "La calificación aún no está disponible para esta conexión.");
+        }
 
         var noContact = connection.StudentContacted == false;
 
@@ -621,17 +630,18 @@ public sealed class ConnectionService(
         .Include(c => c.Employer).ThenInclude(e => e.Commune)
         .AsSplitQuery();
 
-    private static bool CanRate(Connection connection, bool isStudent, DateTime now)
+    private static bool CanRate(Connection connection, bool isStudent, DateTime now, int windowDays)
     {
         if (isStudent && connection.StudentContacted == false) return true;
         return connection.EmployerAgreement == true
                && connection.RatingAvailableAt is { } available
-               && available <= now;
+               && available <= now
+               && now < available.AddDays(Math.Max(1, windowDays));
     }
 
-    private static DateTime? ComputeRatingAvailableAt(Connection connection, DateTime now)
+    private static DateTime? ComputeRatingAvailableAt(Connection connection, DateTime now, int esperaDias)
     {
-        if (connection.Offer is null) return now.AddDays(7);
+        if (connection.Offer is null) return now.AddDays(Math.Max(1, esperaDias));
 
         if (connection.Offer.Type == OfferType.Puntual && connection.Offer.EndDate is { } end)
         {
@@ -640,7 +650,7 @@ public sealed class ConnectionService(
         }
 
         if (connection.Offer.IsIndefinite || connection.Offer.EndDate is null)
-            return now.AddDays(7);
+            return now.AddDays(Math.Max(1, esperaDias));
 
         var fixedEnd = connection.Offer.EndDate.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         return fixedEnd <= now ? now : fixedEnd;

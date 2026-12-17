@@ -24,6 +24,7 @@ public static class ConfigKeys
     public const string GateDiasEspera = "Gate.DiasEspera";
     public const string SinRespuestaDias = "Conexion.SinRespuestaDias";
     public const string CalificacionVentanaDias = "Calificacion.VentanaDias";
+    public const string CalificacionEsperaDias = "Calificacion.EsperaDias";
     public const string PenalizacionAdvertenciaUmbral = "Penalizacion.AdvertenciaUmbral";
     public const string PenalizacionSuspensionUmbral = "Penalizacion.SuspensionUmbral";
     public const string PenalizacionSuspensionDias = "Penalizacion.SuspensionDias";

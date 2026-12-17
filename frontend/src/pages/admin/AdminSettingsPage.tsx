@@ -28,7 +28,7 @@ const groups: { title: string; icon: React.ReactNode; description: string; field
     title: 'Plazos de conexión',
     icon: <Clock3 className="h-5 w-5" />,
     description:
-      'Definen cuánto tiempo tienen las partes para responder y evaluar. Los bloqueos y cierres se calculan automáticamente.',
+      'Definen cuánto tiempo tienen las partes para responder y evaluar. Los bloqueos y cierres se calculan automáticamente. Si la oferta tiene fecha de término, la evaluación se habilita ese día (sea de un día, varios días o un período).',
     fields: [
       {
         key: 'Gate.DiasEspera',
@@ -47,9 +47,17 @@ const groups: { title: string; icon: React.ReactNode; description: string; field
         max: 90,
       },
       {
+        key: 'Calificacion.EsperaDias',
+        label: 'Días de espera para habilitar evaluación sin fecha de término',
+        hint: 'Se usa en invitaciones directas sin oferta y ofertas indefinidas o sin fecha de término. Si la oferta tiene fecha de término, la evaluación se habilita ese día (sea de un día, varios días o un período).',
+        type: 'number',
+        min: 1,
+        max: 90,
+      },
+      {
         key: 'Calificacion.VentanaDias',
         label: 'Días para calificar',
-        hint: 'Tiempo disponible para evaluar desde que la calificación se habilita. Al vencer, la conexión se finaliza y se libera el bloqueo.',
+        hint: 'Tiempo disponible para evaluar desde que la calificación se habilita. Al vencer, la conexión se finaliza, se libera el bloqueo y ya no se puede calificar.',
         type: 'number',
         min: 1,
         max: 90,
