@@ -65,12 +65,14 @@ public sealed class ApplicationService(
         await applications.AddAsync(application, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await notifications.CreateAsync(
+        var pendingCount = await applications.QueryNoTracking()
+            .CountAsync(a => a.OfferId == offerId && a.Status == ApplicationStatus.Pendiente, cancellationToken);
+
+        await notifications.NotifyNewApplicationAsync(
             offer.EmployerId,
-            NotificationType.PostulacionRecibida,
-            "Nueva postulación",
-            $"Recibiste una postulación para \"{offer.Title}\".",
-            $"/mis-ofertas/{offer.Id}/postulaciones",
+            offer.Id,
+            offer.Title,
+            pendingCount,
             cancellationToken);
 
         return new ApplicationSummaryDto(

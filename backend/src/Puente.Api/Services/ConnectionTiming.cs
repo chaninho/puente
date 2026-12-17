@@ -38,6 +38,7 @@ public static class ConnectionTiming
 
         return normalized switch
         {
+            "el mismo dia" => 0,
             // Se conserva por compatibilidad con propuestas creadas antes de quitar la opción.
             "hoy" => 0,
             "en 2 dias" => 2,

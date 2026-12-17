@@ -293,10 +293,11 @@ export function StudentDetailPage() {
           </Field>
           <Field
             label="Tiempo para contactar tras la aceptación"
-            hint="Opcional. El plazo se cuenta desde que el estudiante acepta la invitación."
+            hint="Opcional. El plazo se cuenta desde que el estudiante acepta la invitación. Con «El mismo día» podrá confirmar contacto de inmediato."
           >
             <Select value={contactTime} onChange={(event) => setContactTime(event.target.value)}>
               <option value="">Sin preferencia</option>
+              <option value="El mismo día">El mismo día</option>
               <option value="En 2 días">En 2 días</option>
               <option value="Esta semana">Esta semana</option>
               <option value="La próxima semana">La próxima semana</option>

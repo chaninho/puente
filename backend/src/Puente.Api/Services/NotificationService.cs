@@ -16,6 +16,13 @@ public interface INotificationService
         string? link = null,
         CancellationToken cancellationToken = default);
 
+    Task NotifyNewApplicationAsync(
+        Guid employerId,
+        Guid offerId,
+        string offerTitle,
+        int pendingCount,
+        CancellationToken cancellationToken = default);
+
     Task<NotificationsResponse> GetMineAsync(Guid userId, int take = 50, CancellationToken cancellationToken = default);
     Task MarkReadAsync(Guid userId, Guid notificationId, CancellationToken cancellationToken = default);
     Task MarkAllReadAsync(Guid userId, CancellationToken cancellationToken = default);
@@ -42,6 +49,47 @@ public sealed class NotificationService(
             Body = body,
             Link = link,
         }, cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task NotifyNewApplicationAsync(
+        Guid employerId,
+        Guid offerId,
+        string offerTitle,
+        int pendingCount,
+        CancellationToken cancellationToken = default)
+    {
+        var link = $"/mis-ofertas/{offerId}/postulaciones";
+        var title = pendingCount == 1 ? "Nueva postulación" : "Nuevas postulaciones";
+        var body = pendingCount == 1
+            ? $"Tienes 1 postulación nueva para «{offerTitle}»."
+            : $"Tienes {pendingCount} postulaciones nuevas para «{offerTitle}».";
+
+        var existing = await repository.Query()
+            .FirstOrDefaultAsync(n => n.UserId == employerId
+                                      && n.Type == NotificationType.PostulacionRecibida
+                                      && n.Link == link
+                                      && !n.IsRead,
+                cancellationToken);
+
+        if (existing is null)
+        {
+            await repository.AddAsync(new Notification
+            {
+                UserId = employerId,
+                Type = NotificationType.PostulacionRecibida,
+                Title = title,
+                Body = body,
+                Link = link,
+            }, cancellationToken);
+        }
+        else
+        {
+            existing.Title = title;
+            existing.Body = body;
+            existing.CreatedAt = DateTime.UtcNow;
+        }
+
         await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
