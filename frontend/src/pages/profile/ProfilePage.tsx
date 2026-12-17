@@ -470,7 +470,7 @@ function StudentProfileForm({ profile, onSaved }: { profile: StudentMe; onSaved:
               <Field
                 label="Presentación"
                 htmlFor="biography"
-                hint="Cuéntales a los empleadores qué sabes hacer y cómo trabajas."
+                hint="Cuéntales a los empleadores qué sabes hacer y cómo trabajas. No incluyas correo, teléfono ni redes sociales."
               >
                 <Textarea
                   id="biography"
@@ -751,6 +751,7 @@ function StudentProfileForm({ profile, onSaved }: { profile: StudentMe; onSaved:
                 onChange={(event) => set('certificateFolio', event.target.value)}
                 className={folioEditing ? undefined : 'bg-paper text-muted'}
               />
+              <p className="text-xs text-muted">No incluyas datos de contacto en el folio.</p>
             </div>
             <input
               ref={certificateInput}
@@ -944,7 +945,11 @@ function EmployerProfile() {
 
             {isCompany ? (
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Nombre de fantasía" htmlFor="businessName">
+                <Field
+                  label="Nombre de fantasía"
+                  htmlFor="businessName"
+                  hint="No incluyas correo, teléfono ni redes sociales."
+                >
                   <Input
                     id="businessName"
                     value={values.businessName}
@@ -953,7 +958,11 @@ function EmployerProfile() {
                     }
                   />
                 </Field>
-                <Field label="Razón social" htmlFor="legalName">
+                <Field
+                  label="Razón social"
+                  htmlFor="legalName"
+                  hint="No incluyas correo, teléfono ni redes sociales."
+                >
                   <Input
                     id="legalName"
                     value={values.legalName}

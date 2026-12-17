@@ -38,7 +38,6 @@ import {
   PageLoader,
   RatingStars,
   Select,
-  Textarea,
 } from '@/components/ui'
 import {
   ConnectionStatusBadge,
@@ -57,7 +56,6 @@ export function ConnectionDetailPage() {
   const [tagId, setTagId] = useState('')
   const [tagType, setTagType] = useState<TagType | ''>('')
   const [score, setScore] = useState<number>(5)
-  const [comments, setComments] = useState('')
   const { confirm, dialog } = useConfirmDialog()
 
   const detail = useQuery({
@@ -308,7 +306,6 @@ export function ConnectionDetailPage() {
                   setTagId(data.myRating?.tagId ?? '')
                   setTagType(data.myRating?.tagType ?? '')
                   setScore(data.myRating?.score ?? 5)
-                  setComments('')
                   setRatingOpen(true)
                 }}
               >
@@ -482,8 +479,6 @@ export function ConnectionDetailPage() {
         score={score}
         onScoreChange={setScore}
         allowScore={!noContact}
-        comments={comments}
-        onCommentsChange={setComments}
         loading={rate.isPending}
         onSubmit={() => rate.mutate()}
       />
@@ -502,8 +497,6 @@ function RatingModal({
   score,
   onScoreChange,
   allowScore,
-  comments,
-  onCommentsChange,
   loading,
   onSubmit,
 }: {
@@ -517,8 +510,6 @@ function RatingModal({
   score: number
   onScoreChange: (value: number) => void
   allowScore: boolean
-  comments: string
-  onCommentsChange: (value: string) => void
   loading: boolean
   onSubmit: () => void
 }) {
@@ -616,16 +607,6 @@ function RatingModal({
               </option>
             ))}
           </Select>
-        </Field>
-
-        <Field label="Comentario interno" hint="Opcional. No se publica en tu perfil.">
-          <Textarea
-            maxLength={500}
-            className="min-h-20"
-            value={comments}
-            onChange={(event) => onCommentsChange(event.target.value)}
-            placeholder="Detalles que ayuden a mejorar la experiencia…"
-          />
         </Field>
 
         <Alert tone="info">

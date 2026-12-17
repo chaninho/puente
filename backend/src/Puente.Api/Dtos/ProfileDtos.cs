@@ -42,10 +42,10 @@ public sealed class UpdateStudentRequest
 
     public Guid? CommuneId { get; set; }
 
-    [MaxLength(120)]
+    [MaxLength(120), NoContactInfo]
     public string? CertificateFolio { get; set; }
 
-    [MaxLength(1200)]
+    [MaxLength(1200), NoContactInfo]
     public string? Biography { get; set; }
 
     [MaxLength(3)]
@@ -110,10 +110,10 @@ public sealed class UpdateEmployerRequest
     [PersonName]
     public string? LastName { get; set; }
 
-    [MaxLength(200)]
+    [MaxLength(200), NoContactInfo]
     public string? BusinessName { get; set; }
 
-    [MaxLength(200)]
+    [MaxLength(200), NoContactInfo]
     public string? LegalName { get; set; }
 
     public Guid? CommuneId { get; set; }

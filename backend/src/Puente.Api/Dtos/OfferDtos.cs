@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Puente.Api.Common.Validation;
 using Puente.Api.Data.Entities;
 
 namespace Puente.Api.Dtos;
@@ -14,13 +15,13 @@ public sealed class OfferAvailabilityItemRequest
 
 public class CreateOfferRequest
 {
-    [Required, MinLength(5), MaxLength(180)]
+    [Required, MinLength(5), MaxLength(180), NoContactInfo]
     public string Title { get; set; } = string.Empty;
 
     [Required]
     public OfferType Type { get; set; }
 
-    [Required, MinLength(20), MaxLength(4000)]
+    [Required, MinLength(20), MaxLength(4000), NoContactInfo]
     [RegularExpression(@"^[^\d]*$", ErrorMessage = "La descripción no puede contener números.")]
     public string Description { get; set; } = string.Empty;
 

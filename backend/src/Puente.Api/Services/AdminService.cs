@@ -51,6 +51,12 @@ public sealed class AdminService(
         [ConfigKeys.PenalizacionSuspensionDias] = "7",
         [ConfigKeys.PenalizacionPermanenteUmbral] = "8",
         [ConfigKeys.CuentaSospechosaPalabras] = "test,prueba,asdf,admin,xxxx",
+        [ConfigKeys.CuposHabilitado] = "false",
+        [ConfigKeys.CuposInicialesGratis] = "10",
+        [ConfigKeys.CuposMensualesGratis] = "5",
+        [ConfigKeys.CuposPrecioSuscripcionCLP] = "14990",
+        [ConfigKeys.CuposPrecioPackCLP] = "4990",
+        [ConfigKeys.CuposPackCantidad] = "5",
     };
 
     private static readonly HashSet<string> NumericSettings = new(StringComparer.OrdinalIgnoreCase)
@@ -63,6 +69,11 @@ public sealed class AdminService(
         ConfigKeys.PenalizacionSuspensionUmbral,
         ConfigKeys.PenalizacionSuspensionDias,
         ConfigKeys.PenalizacionPermanenteUmbral,
+        ConfigKeys.CuposInicialesGratis,
+        ConfigKeys.CuposMensualesGratis,
+        ConfigKeys.CuposPrecioSuscripcionCLP,
+        ConfigKeys.CuposPrecioPackCLP,
+        ConfigKeys.CuposPackCantidad,
     };
 
     public async Task<SettingsDto> GetSettingsAsync(CancellationToken cancellationToken = default)
@@ -164,6 +175,12 @@ public sealed class AdminService(
             {
                 if (!int.TryParse(value, out var number) || number < 0)
                     throw new ValidationAppException($"La configuración {key} debe ser un número entero positivo.");
+            }
+
+            if (key.Equals(ConfigKeys.CuposHabilitado, StringComparison.OrdinalIgnoreCase)
+                && value is not ("true" or "false"))
+            {
+                throw new ValidationAppException($"La configuración {key} debe ser 'true' o 'false'.");
             }
         }
 

@@ -29,7 +29,7 @@ public sealed class RegisterStudentRequest
 
     public Guid? CommuneId { get; set; }
 
-    [MaxLength(120)]
+    [MaxLength(120), NoContactInfo]
     public string? CertificateFolio { get; set; }
 
     [MustBeTrue(ErrorMessage = "Debes declarar que eres mayor de edad.")]
@@ -62,10 +62,10 @@ public sealed class RegisterEmployerRequest
     [PersonName]
     public string? LastName { get; set; }
 
-    [MaxLength(200)]
+    [MaxLength(200), NoContactInfo]
     public string? BusinessName { get; set; }
 
-    [MaxLength(200)]
+    [MaxLength(200), NoContactInfo]
     public string? LegalName { get; set; }
 
     public Guid? CommuneId { get; set; }

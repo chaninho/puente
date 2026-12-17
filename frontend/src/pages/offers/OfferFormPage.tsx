@@ -34,7 +34,6 @@ interface FormState {
   communeId: string
   startDate: string
   endDate: string
-  approximateDuration: string
   workDaysCount: string
   isSingleDay: boolean
   isIndefinite: boolean
@@ -54,7 +53,6 @@ const initial: FormState = {
   communeId: '',
   startDate: '',
   endDate: '',
-  approximateDuration: '',
   workDaysCount: '',
   isSingleDay: false,
   isIndefinite: false,
@@ -101,7 +99,6 @@ export function OfferFormPage() {
       communeId: data.commune.id,
       startDate: data.startDate ?? '',
       endDate: data.endDate ?? '',
-      approximateDuration: data.approximateDuration ?? '',
       workDaysCount: data.workDaysCount != null ? String(data.workDaysCount) : '',
       isSingleDay:
         data.type === 'Puntual' &&
@@ -204,7 +201,6 @@ export function OfferFormPage() {
         communeId: values.communeId,
         startDate: values.startDate || null,
         endDate: endDate || null,
-        approximateDuration: values.approximateDuration || null,
         workDaysCount,
         isIndefinite,
         isScheduleFlexible: values.isScheduleFlexible,
@@ -259,7 +255,11 @@ export function OfferFormPage() {
       >
         <Card className="space-y-4 p-5 sm:p-6">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Lo esencial</p>
-          <Field label="Título de la oferta" htmlFor="title">
+          <Field
+            label="Título de la oferta"
+            htmlFor="title"
+            hint="No incluyas correo, teléfono ni redes sociales."
+          >
             <Input
               id="title"
               required
@@ -325,7 +325,7 @@ export function OfferFormPage() {
           <Field
             label="Descripción"
             htmlFor="description"
-            hint="Incluye tareas, requisitos y cualquier detalle relevante. Mínimo 20 caracteres."
+            hint="Incluye tareas, requisitos y cualquier detalle relevante. Mínimo 20 caracteres. No incluyas correo, teléfono ni redes sociales."
           >
             <Textarea
               id="description"
@@ -344,31 +344,21 @@ export function OfferFormPage() {
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
             Lugar y fechas del servicio
           </p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Comuna" htmlFor="communeId">
-              <Select
-                id="communeId"
-                required
-                value={values.communeId}
-                onChange={(event) => set('communeId', event.target.value)}
-              >
-                <option value="">Selecciona…</option>
-                {communes.data?.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.region} · {item.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Duración aproximada" htmlFor="duration" hint="Opcional, por ejemplo “3 semanas”.">
-              <Input
-                id="duration"
-                maxLength={120}
-                value={values.approximateDuration}
-                onChange={(event) => set('approximateDuration', event.target.value)}
-              />
-            </Field>
-          </div>
+          <Field label="Comuna" htmlFor="communeId" className="sm:max-w-xs">
+            <Select
+              id="communeId"
+              required
+              value={values.communeId}
+              onChange={(event) => set('communeId', event.target.value)}
+            >
+              <option value="">Selecciona…</option>
+              {communes.data?.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.region} · {item.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
 
           {values.type === 'Puntual' && (
             <Checkbox

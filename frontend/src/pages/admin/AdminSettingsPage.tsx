@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Clock3, RotateCcw, Save, ShieldAlert, UsersRound, X } from 'lucide-react'
+import { Clock3, RotateCcw, Save, ShieldAlert, UsersRound, Wallet, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { api, getApiError } from '@/lib/api'
+import { cn } from '@/lib/cn'
 import type { Settings } from '@/lib/types'
 import {
   Alert,
@@ -18,7 +19,7 @@ interface SettingField {
   key: string
   label: string
   hint: string
-  type: 'number' | 'text' | 'words'
+  type: 'number' | 'text' | 'words' | 'boolean'
   min?: number
   max?: number
 }
@@ -101,6 +102,60 @@ const groups: { title: string; icon: React.ReactNode; description: string; field
         type: 'number',
         min: 1,
         max: 100,
+      },
+    ],
+  },
+  {
+    title: 'Monetización y cupos',
+    icon: <Wallet className="h-5 w-5" />,
+    description:
+      'Configuración visual del modelo de cupos y precios. Por ahora es solo referencial: el prototipo no aplica límites ni cobros reales.',
+    fields: [
+      {
+        key: 'Cupos.Habilitado',
+        label: 'Habilitar cupos',
+        hint: 'Solo visual por ahora: no descuenta ni limita cupos reales.',
+        type: 'boolean',
+      },
+      {
+        key: 'Cupos.InicialesGratis',
+        label: 'Cupos gratuitos iniciales',
+        hint: 'Cantidad de cupos gratuitos al crear la cuenta.',
+        type: 'number',
+        min: 0,
+        max: 1000,
+      },
+      {
+        key: 'Cupos.MensualesGratis',
+        label: 'Cupos gratuitos mensuales',
+        hint: 'Cantidad de cupos gratuitos que se renuevan cada mes.',
+        type: 'number',
+        min: 0,
+        max: 1000,
+      },
+      {
+        key: 'Cupos.PackCantidad',
+        label: 'Cupos por pack adicional',
+        hint: 'Cantidad de cupos que incluye un pack de conexiones.',
+        type: 'number',
+        min: 1,
+        max: 1000,
+      },
+      {
+        key: 'Cupos.PrecioSuscripcionCLP',
+        label: 'Precio suscripción mensual (CLP)',
+        hint: 'Valor referencial de la suscripción mensual.',
+        type: 'number',
+        min: 0,
+        max: 9999999,
+      },
+      {
+        key: 'Cupos.PrecioPackCLP',
+        label: 'Precio pack de cupos (CLP)',
+        hint: 'Valor referencial del pack de cupos adicionales.',
+        type: 'number',
+        min: 0,
+        max: 9999999,
       },
     ],
   },
@@ -282,7 +337,7 @@ export function AdminSettingsPage() {
                 key={field.key}
                 label={field.label}
                 hint={field.hint}
-                htmlFor={field.type === 'words' ? undefined : field.key}
+                htmlFor={field.type === 'words' || field.type === 'boolean' ? undefined : field.key}
               >
                 {field.type === 'words' ? (
                   <WordsInput
@@ -291,6 +346,44 @@ export function AdminSettingsPage() {
                       setValues((current) => ({ ...current, [field.key]: value }))
                     }
                   />
+                ) : field.type === 'boolean' ? (
+                  (() => {
+                    const enabled = values[field.key] === 'true'
+                    return (
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={enabled}
+                        onClick={() =>
+                          setValues((current) => ({
+                            ...current,
+                            [field.key]: enabled ? 'false' : 'true',
+                          }))
+                        }
+                        className={cn(
+                          'flex h-11 items-center justify-between rounded-2xl border px-4 text-sm font-semibold transition',
+                          enabled
+                            ? 'border-primary bg-primary-soft text-primary-dark'
+                            : 'border-line bg-surface text-muted hover:border-primary/40',
+                        )}
+                      >
+                        {enabled ? 'Habilitado' : 'Deshabilitado'}
+                        <span
+                          className={cn(
+                            'relative h-6 w-11 rounded-full transition',
+                            enabled ? 'bg-primary' : 'bg-line',
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              'absolute top-0.5 h-5 w-5 rounded-full bg-surface shadow transition',
+                              enabled ? 'left-[22px]' : 'left-0.5',
+                            )}
+                          />
+                        </span>
+                      </button>
+                    )
+                  })()
                 ) : (
                   <Input
                     id={field.key}
