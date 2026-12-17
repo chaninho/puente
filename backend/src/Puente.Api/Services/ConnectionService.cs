@@ -156,7 +156,9 @@ public sealed class ConnectionService(
 
         var gateStatus = await gate.GetStatusAsync(userId, role, cancellationToken);
         var gateDays = await configuration.GetIntAsync(ConfigKeys.GateDiasEspera, 7, cancellationToken);
+        var sinRespuestaDias = await configuration.GetIntAsync(ConfigKeys.SinRespuestaDias, 7, cancellationToken);
         var windowDays = await configuration.GetIntAsync(ConfigKeys.CalificacionVentanaDias, 7, cancellationToken);
+        var now = DateTime.UtcNow;
 
         var items = ordered.Select(c =>
         {
@@ -184,8 +186,8 @@ public sealed class ConnectionService(
                 myRating,
                 isStudent ? Mappers.DisplayName(c.Employer) : c.Student.User.FullName,
                 isStudent ? Initials(Mappers.DisplayName(c.Employer)) : Initials(c.Student.User.FullName),
-                ComputeDeadline(c, DateTime.UtcNow, gateDays, windowDays),
-                DescribeEvent(c));
+                ComputeDeadline(c, now, gateDays, sinRespuestaDias, windowDays),
+                DescribeEvent(c, now, sinRespuestaDias));
         }).ToList();
 
         _ = gateStatus;
@@ -230,6 +232,8 @@ public sealed class ConnectionService(
 
         var gateStatus = await gate.GetStatusAsync(userId, role, cancellationToken);
         var windowDays = await configuration.GetIntAsync(ConfigKeys.CalificacionVentanaDias, 7, cancellationToken);
+        var sinRespuestaDias = await configuration.GetIntAsync(ConfigKeys.SinRespuestaDias, 7, cancellationToken);
+        var contactResponseAvailableAt = ConnectionTiming.GetContactResponseAvailableAt(connection, sinRespuestaDias);
 
         var myRating = BuildMyRating(connection, userId, myTag);
         var canSeeCounterpart = connection.Ratings.Select(r => r.EvaluatorId).Distinct().Count() >= 2
@@ -255,7 +259,8 @@ public sealed class ConnectionService(
         var studentContact = await profiles.GetStudentPrivateContactAsync(connection.StudentId, cancellationToken);
 
         var permissions = new ConnectionPermissionsDto(
-            isStudent && connection.Status == ConnectionStatus.EnCurso && connection.StudentContacted is null,
+            isStudent && connection.Status == ConnectionStatus.EnCurso && connection.StudentContacted is null
+                       && contactResponseAvailableAt <= now,
             isEmployer && connection.Status == ConnectionStatus.EnCurso
                        && connection.StudentContacted == true
                        && connection.EmployerAgreement is null,
@@ -272,10 +277,12 @@ public sealed class ConnectionService(
             connection.Modality,
             connection.OfferId,
             connection.Offer?.Title,
+            connection.Proposal?.EstimatedContactTime,
             Mappers.ToPublic(connection.Student, studentRep),
             Mappers.ToMinimal(connection.Employer, employerRep),
             connection.CreatedAt,
             connection.AcceptedAt,
+            contactResponseAvailableAt,
             connection.StudentContacted,
             connection.StudentRespondedAt,
             connection.EmployerAgreement,
@@ -283,7 +290,7 @@ public sealed class ConnectionService(
             connection.RatingAvailableAt,
             connection.FinishedAt,
             connection.CloseReason,
-            ComputeDeadline(connection, now, gateDays, windowDays),
+            ComputeDeadline(connection, now, gateDays, sinRespuestaDias, windowDays),
             studentContact,
             myRating,
             counterpartRating,
@@ -298,6 +305,7 @@ public sealed class ConnectionService(
     {
         var connection = await connections.Query()
             .Include(c => c.Offer)
+            .Include(c => c.Proposal)
             .FirstOrDefaultAsync(c => c.Id == connectionId, cancellationToken)
             ?? throw new NotFoundException("La conexión no existe.");
 
@@ -311,6 +319,14 @@ public sealed class ConnectionService(
             throw new ConflictException("Ya respondiste si fuiste contactado.");
 
         var now = DateTime.UtcNow;
+        var sinRespuestaDias = await configuration.GetIntAsync(ConfigKeys.SinRespuestaDias, 7, cancellationToken);
+        var contactResponseAvailableAt = ConnectionTiming.GetContactResponseAvailableAt(connection, sinRespuestaDias);
+
+        if (now < contactResponseAvailableAt)
+        {
+            throw new ConflictException(
+                $"Aún no puedes confirmar si fuiste contactado. Podrás responder a partir del {contactResponseAvailableAt.ToLocalTime():dd-MM-yyyy} según el plazo de contacto acordado.");
+        }
         connection.StudentContacted = contacted;
         connection.StudentRespondedAt = now;
 
@@ -529,6 +545,7 @@ public sealed class ConnectionService(
         var windowDays = await configuration.GetIntAsync(ConfigKeys.CalificacionVentanaDias, 7, cancellationToken);
 
         var candidates = await connections.Query()
+            .Include(c => c.Proposal)
             .Where(c => c.Status == ConnectionStatus.EnCurso)
             .ToListAsync(cancellationToken);
 
@@ -537,7 +554,7 @@ public sealed class ConnectionService(
         foreach (var connection in candidates)
         {
             if (connection.StudentContacted is null
-                && connection.AcceptedAt.AddDays(sinRespuestaDias) <= now)
+                && ConnectionTiming.GetContactResponseCloseAt(connection, sinRespuestaDias) <= now)
             {
                 connection.Status = ConnectionStatus.SinRespuesta;
                 connection.FinishedAt = now;
@@ -591,6 +608,7 @@ public sealed class ConnectionService(
 
     private IQueryable<Connection> DetailedQuery() => connections.QueryNoTracking()
         .Include(c => c.Offer)
+        .Include(c => c.Proposal)
         .Include(c => c.Student).ThenInclude(s => s.User)
         .Include(c => c.Student).ThenInclude(s => s.Institution)
         .Include(c => c.Student).ThenInclude(s => s.Career)
@@ -640,12 +658,20 @@ public sealed class ConnectionService(
             rating?.UpdatedAt ?? tag?.UpdatedAt);
     }
 
-    private static DateTime? ComputeDeadline(Connection connection, DateTime now, int gateDays, int windowDays)
+    private static DateTime? ComputeDeadline(
+        Connection connection,
+        DateTime now,
+        int gateDays,
+        int sinRespuestaDias,
+        int windowDays)
     {
         if (connection.Status != ConnectionStatus.EnCurso) return null;
 
         if (connection.StudentContacted is null)
-            return connection.AcceptedAt.AddDays(gateDays);
+        {
+            var availableAt = ConnectionTiming.GetContactResponseAvailableAt(connection, sinRespuestaDias);
+            return availableAt.AddDays(Math.Max(1, gateDays));
+        }
 
         if (connection.EmployerAgreement is null)
             return (connection.StudentRespondedAt ?? connection.AcceptedAt).AddDays(gateDays);
@@ -656,20 +682,24 @@ public sealed class ConnectionService(
         return null;
     }
 
-    private static string? DescribeEvent(Connection connection) => connection.Status switch
-    {
-        ConnectionStatus.SinRespuesta => null,
-        ConnectionStatus.Finalizado => connection.CloseReason switch
+    private static string? DescribeEvent(Connection connection, DateTime now, int sinRespuestaDias) =>
+        connection.Status switch
         {
-            "no_contacto" => "No fue contactado",
-            "sin_acuerdo" => "Sin acuerdo",
-            "plazo_calificacion" => "Plazo de calificación cumplido",
-            _ => null,
-        },
-        _ when connection.StudentContacted is null => "Esperando respuesta del estudiante",
-        _ when connection.EmployerAgreement is null => "Esperando confirmación del empleador",
-        _ => "Acuerdo confirmado",
-    };
+            ConnectionStatus.SinRespuesta => null,
+            ConnectionStatus.Finalizado => connection.CloseReason switch
+            {
+                "no_contacto" => "No fue contactado",
+                "sin_acuerdo" => "Sin acuerdo",
+                "plazo_calificacion" => "Plazo de calificación cumplido",
+                _ => null,
+            },
+            _ when connection.StudentContacted is null
+                && now < ConnectionTiming.GetContactResponseAvailableAt(connection, sinRespuestaDias)
+                => "Plazo de contacto en curso",
+            _ when connection.StudentContacted is null => "Esperando respuesta del estudiante",
+            _ when connection.EmployerAgreement is null => "Esperando confirmación del empleador",
+            _ => "Acuerdo confirmado",
+        };
 
     private static string Initials(string value)
     {

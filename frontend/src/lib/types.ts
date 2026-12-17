@@ -316,10 +316,12 @@ export interface ConnectionDetail {
   modality: ConnectionModality
   offerId: string | null
   offerTitle: string | null
+  estimatedContactTime: string | null
   student: StudentPublic
   employer: EmployerMinimal
   createdAt: string
   acceptedAt: string
+  contactResponseAvailableAt: string | null
   studentContacted: boolean | null
   studentRespondedAt: string | null
   employerAgreement: boolean | null

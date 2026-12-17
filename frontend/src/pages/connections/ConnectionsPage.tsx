@@ -402,7 +402,7 @@ function PendingProposalCard({
             )}
             {proposal.estimatedContactTime && (
               <p className="mt-2 text-xs text-muted">
-                Tiempo estimado de contacto:{' '}
+                Tiempo para contactar tras la aceptación:{' '}
                 <strong className="text-ink-soft">{proposal.estimatedContactTime}</strong>
               </p>
             )}

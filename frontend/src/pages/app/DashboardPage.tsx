@@ -60,12 +60,15 @@ function useGate(enabled: boolean) {
 
 function GateBanner({ gate }: { gate?: GateStatus }) {
   if (!gate?.message) return null
+  const blocking = !gate.canAcceptConnections || !gate.canPublishOffers
   return (
     <div className="flex flex-col gap-3 rounded-3xl border border-accent/50 bg-accent-soft p-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
         <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#8a5c07]" />
         <div>
-          <p className="text-sm font-semibold text-[#6d4908]">Acción pendiente</p>
+          <p className="text-sm font-semibold text-[#6d4908]">
+            {blocking ? 'Acción pendiente' : 'Aviso'}
+          </p>
           <p className="mt-0.5 text-sm text-[#7a5208]">{gate.message}</p>
         </div>
       </div>

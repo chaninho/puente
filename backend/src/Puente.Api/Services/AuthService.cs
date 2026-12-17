@@ -9,6 +9,7 @@ using Puente.Api.Data.Entities;
 using Puente.Api.Dtos;
 using Puente.Api.Options;
 using Puente.Api.Repositories;
+using Puente.Api.Seed;
 
 namespace Puente.Api.Services;
 
@@ -45,6 +46,7 @@ public sealed class AuthService(
     IOptions<JwtOptions> jwtOptions,
     IOptions<EmailOptions> emailOptions,
     IOptions<SeedOptions> seedOptions,
+    SeedService demoSeeder,
     ILogger<AuthService> logger) : IAuthService
 {
     private readonly JwtOptions _jwt = jwtOptions.Value;
@@ -595,8 +597,9 @@ public sealed class AuthService(
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await demoSeeder.RestoreDemoConnectionsAsync(cancellationToken);
 
-        logger.LogWarning("Cuentas demo restauradas a sus contraseñas iniciales.");
+        logger.LogWarning("Cuentas y conexiones demo restauradas a su estado inicial.");
         return true;
     }
 

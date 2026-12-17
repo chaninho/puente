@@ -39,6 +39,7 @@ export function NotificationsPage() {
   const notifications = useQuery({
     queryKey: ['notifications', 'page'],
     queryFn: async () => (await api.get<NotificationsResponse>('/notifications?take=100')).data,
+    refetchInterval: 30_000,
   })
 
   const markRead = useMutation({

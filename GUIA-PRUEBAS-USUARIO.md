@@ -26,7 +26,7 @@ Esta guía evalúa el funcionamiento de la **lógica de negocio** de Puente. No 
 | Empleador empresa (Café del Biobío) | `empleador@cafebiobio.cl` | `Demo1234!` |
 | Empleador persona natural (Rodrigo Salazar) | `rodrigo@puente.cl` | `Demo1234!` |
 
-En la demo desplegada aparece el bloque **Cuentas de prueba**: un clic inicia sesión. Si cambias la contraseña de una cuenta demo, ese navegador recuerda la nueva clave y el botón la usa. Si no puedes entrar, pulsa **Restaurar cuentas demo** y vuelve a usar las claves de la tabla.
+En la demo desplegada aparece el bloque **Cuentas de prueba**: un clic inicia sesión. Si cambias la contraseña de una cuenta demo, ese navegador recuerda la nueva clave y el botón la usa. Si no puedes entrar, pulsa **Restaurar cuentas demo** y vuelve a usar las claves de la tabla. Esta acción también elimina las conexiones, invitaciones y postulaciones de las cuentas demo, y reabre las ofertas que quedaron cerradas por esas postulaciones.
 
 ### Cómo registrar el resultado
 
@@ -55,7 +55,7 @@ Anote cualquier observación, sugerencia, o lo que estime conveniente comentar, 
 | # | Caso | Pasos | Resultado esperado |
 | --- | --- | --- | --- |
 | A-01 | Login de estudiante | Inicia sesión con `estudiante@udec.cl` / `Demo1234!`. | Entra al panel de estudiante y saluda por su nombre. |
-| A-02 | Login de empleador | Inicia sesión con `empleador@cafebiobio.cl` / `Demo1234!`. | Entra al panel de empleador con sus ofertas y conexiones. |
+| A-02 | Login de empleador | Inicia sesión con `empleador@cafebiobio.cl` / `Demo1234!`. | Entra al panel de empleador con sus ofertas. |
 | A-03 | Login de administrador | Inicia sesión con `admin@puente.cl` / `Admin1234!`. | Entra al panel de administración con métricas y accesos a catálogos, umbrales y revisión. |
 | A-04 | Contraseña incorrecta | Cierra sesión e intenta entrar con una contraseña equivocada. | Se muestra un mensaje de error claro y no se inicia sesión. |
 | A-05 | Cerrar sesión | Usa la opción de cerrar sesión del menú de usuario. | Vuelve a la portada o al login y las rutas privadas dejan de estar disponibles. |

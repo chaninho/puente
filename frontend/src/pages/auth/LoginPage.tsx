@@ -66,7 +66,7 @@ export function LoginPage() {
     mutationFn: async () => api.post('/auth/demo/restore'),
     onSuccess: () => {
       forgetDemoPasswords()
-      toast.success('Cuentas demo restauradas. Usa las claves originales.')
+      toast.success('Cuentas y conexiones demo restauradas. Usa las claves originales.')
     },
     onError: (err) => {
       toast.error(getApiError(err).message)

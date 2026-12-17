@@ -29,24 +29,56 @@ public sealed class GateService(
     {
         var now = DateTime.UtcNow;
         var gateDays = await configuration.GetIntAsync(ConfigKeys.GateDiasEspera, 7, cancellationToken);
+        var sinRespuestaDias = await configuration.GetIntAsync(ConfigKeys.SinRespuestaDias, 7, cancellationToken);
         var windowDays = await configuration.GetIntAsync(ConfigKeys.CalificacionVentanaDias, 7, cancellationToken);
         var gateFrom = now.AddDays(-Math.Max(1, gateDays));
         var windowFrom = now.AddDays(-Math.Max(1, windowDays));
 
         if (role == RoleNames.Estudiante)
         {
-            var pendingContact = await connections.QueryNoTracking()
-                .AnyAsync(c => c.StudentId == userId
-                               && c.Status == ConnectionStatus.EnCurso
-                               && c.StudentContacted == null
-                               && c.AcceptedAt > gateFrom, cancellationToken);
+            var pendingContacts = await connections.QueryNoTracking()
+                .Include(c => c.Proposal)
+                .Where(c => c.StudentId == userId
+                            && c.Status == ConnectionStatus.EnCurso
+                            && c.StudentContacted == null)
+                .ToListAsync(cancellationToken);
 
-            if (pendingContact)
+            var blocking = pendingContacts
+                .Select(c => new
+                {
+                    Connection = c,
+                    AvailableAt = ConnectionTiming.GetContactResponseAvailableAt(c, sinRespuestaDias),
+                })
+                .Where(item => item.AvailableAt <= now
+                               && now < item.AvailableAt.AddDays(Math.Max(1, gateDays)))
+                .OrderBy(item => item.AvailableAt)
+                .FirstOrDefault();
+
+            if (blocking is not null)
             {
+                var releaseAt = blocking.AvailableAt.AddDays(Math.Max(1, gateDays));
                 return new GateStatusDto(
                     false,
                     true,
-                    $"Tienes una conexión en la que aún no confirmas si el empleador te contactó. Para aceptar una nueva, responde en «Conexiones». Si no respondes, el bloqueo se liberará automáticamente a los {gateDays} días.");
+                    $"Tienes una conexión en la que aún no confirmas si el empleador te contactó. Para aceptar una nueva, responde en «Conexiones». El bloqueo se liberará automáticamente el {releaseAt.ToLocalTime():dd-MM-yyyy} o antes si respondes.");
+            }
+
+            var nextPendingContact = pendingContacts
+                .Select(c => new
+                {
+                    Connection = c,
+                    AvailableAt = ConnectionTiming.GetContactResponseAvailableAt(c, sinRespuestaDias),
+                })
+                .Where(item => item.AvailableAt > now)
+                .OrderBy(item => item.AvailableAt)
+                .FirstOrDefault();
+
+            if (nextPendingContact is not null)
+            {
+                return new GateStatusDto(
+                    true,
+                    true,
+                    $"Tienes una confirmación de contacto pendiente. Podrás responder en «Conexiones» a partir del {nextPendingContact.AvailableAt.ToLocalTime():dd-MM-yyyy}; mientras tanto puedes seguir usando la aplicación.");
             }
 
             var pendingRating = await connections.QueryNoTracking()

@@ -33,7 +33,7 @@ const groups: { title: string; icon: React.ReactNode; description: string; field
       {
         key: 'Gate.DiasEspera',
         label: 'Días de bloqueo por respuesta pendiente',
-        hint: 'Máximo de días que una respuesta pendiente mantiene bloqueadas las nuevas conexiones u ofertas. No cierra la conexión: al cumplirse el plazo, el bloqueo se libera.',
+        hint: 'Máximo de días que una respuesta pendiente mantiene bloqueadas las nuevas conexiones u ofertas, contados desde que se cumple el plazo de contacto. No cierra la conexión: al cumplirse el plazo, el bloqueo se libera.',
         type: 'number',
         min: 1,
         max: 90,
@@ -41,7 +41,7 @@ const groups: { title: string; icon: React.ReactNode; description: string; field
       {
         key: 'Conexion.SinRespuestaDias',
         label: 'Días para cerrar por falta de respuesta',
-        hint: 'Si el estudiante no confirma contacto, o el empleador no confirma acuerdo, la conexión se cierra como «Sin respuesta» al cumplirse este plazo.',
+        hint: 'Es el plazo de contacto para conexiones por oferta (o sin tiempo estimado). También define cuántos días hay para responder o cerrar por «Sin respuesta» desde que se cumple el plazo de contacto.',
         type: 'number',
         min: 1,
         max: 90,

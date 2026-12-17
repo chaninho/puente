@@ -209,16 +209,28 @@ export function ConnectionDetailPage() {
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_0.9fr]">
         <div className="space-y-6">
-          {isStudent && data.permissions.canRespondContact && (
+          {isStudent && data.status === 'EnCurso' && data.studentContacted == null && (
             <Card className="p-5 sm:p-6">
               <h2 className="font-display text-lg font-semibold text-ink">¿El empleador te contactó?</h2>
               <p className="mt-1 text-sm text-muted">
                 Confirma si recibiste contacto real. Si indicas que no, la conexión se cierra y
                 puedes registrar una etiqueta sobre la experiencia.
               </p>
+              {!data.permissions.canRespondContact && data.contactResponseAvailableAt && (
+                <Alert tone="info" title="Aún no puedes responder" className="mt-4">
+                  {data.modality === 'Oferta'
+                    ? 'Esta conexión viene de una postulación a oferta, por lo que aplica el plazo de contacto configurado.'
+                    : data.estimatedContactTime
+                      ? `El empleador indicó que te contactará dentro de «${data.estimatedContactTime}» desde que aceptaste la invitación.`
+                      : 'Aplica el plazo de contacto configurado.'}{' '}
+                  Podrás confirmar si te contactaron a partir del{' '}
+                  {dateLong(data.contactResponseAvailableAt)}.
+                </Alert>
+              )}
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button
                   loading={contacted.isPending}
+                  disabled={!data.permissions.canRespondContact}
                   onClick={() => contacted.mutate(true)}
                 >
                   <Check className="h-4 w-4" /> Sí, me contactaron
@@ -226,6 +238,7 @@ export function ConnectionDetailPage() {
                 <Button
                   variant="outline"
                   loading={contacted.isPending}
+                  disabled={!data.permissions.canRespondContact}
                   onClick={() =>
                     confirm({
                       title: 'Confirmar que no fuiste contactado',
@@ -315,9 +328,11 @@ export function ConnectionDetailPage() {
                 title="Confirmación de contacto"
                 detail={
                   data.studentContacted == null
-                    ? isStudent
-                      ? 'Pendiente de tu respuesta'
-                      : 'Pendiente de respuesta del estudiante'
+                    ? isStudent && data.contactResponseAvailableAt && !data.permissions.canRespondContact
+                      ? `Podrás responder desde ${dateLong(data.contactResponseAvailableAt)}`
+                      : isStudent
+                        ? 'Pendiente de tu respuesta'
+                        : 'Pendiente de respuesta del estudiante'
                     : data.studentContacted
                       ? `El estudiante confirmó contacto · ${dateTime(data.studentRespondedAt)}`
                       : `El estudiante indicó que no fue contactado · ${dateTime(data.studentRespondedAt)}`

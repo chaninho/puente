@@ -22,7 +22,6 @@ import {
   Card,
   EmptyState,
   Field,
-  Input,
   Modal,
   PageLoader,
   Select,
@@ -292,13 +291,19 @@ export function StudentDetailPage() {
                 ))}
             </Select>
           </Field>
-          <Field label="Tiempo estimado de contacto" hint="Por ejemplo “Esta semana” o “En 2 días”.">
-            <Input
-              maxLength={120}
-              placeholder="Esta semana"
-              value={contactTime}
-              onChange={(event) => setContactTime(event.target.value)}
-            />
+          <Field
+            label="Tiempo para contactar tras la aceptación"
+            hint="Opcional. El plazo se cuenta desde que el estudiante acepta la invitación."
+          >
+            <Select value={contactTime} onChange={(event) => setContactTime(event.target.value)}>
+              <option value="">Sin preferencia</option>
+              <option value="En 2 días">En 2 días</option>
+              <option value="Esta semana">Esta semana</option>
+              <option value="La próxima semana">La próxima semana</option>
+              <option value="En 2 semanas">En 2 semanas</option>
+              <option value="Este mes">Este mes</option>
+              <option value="A convenir">A convenir</option>
+            </Select>
           </Field>
           <Alert tone="info">
             El estudiante verá tu nombre, reputación y la oferta asociada. Tus datos de contacto también

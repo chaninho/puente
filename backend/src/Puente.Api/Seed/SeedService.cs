@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
 using Puente.Api.Common;
 using Puente.Api.Data;
@@ -33,7 +34,7 @@ public sealed class SeedService(
         await SeedCatalogsAsync(cancellationToken);
         await SeedConfigurationAsync(cancellationToken);
 
-        var admin = await EnsureUserAsync(
+        _ = await EnsureUserAsync(
             "admin@puente.cl",
             _options.AdminPassword,
             "Equipo",
@@ -42,9 +43,7 @@ public sealed class SeedService(
             RoleNames.Administrador,
             cancellationToken);
 
-        _ = admin;
-
-        var student = await EnsureStudentAsync(
+        _ = await EnsureStudentAsync(
             "estudiante@udec.cl",
             "Camila",
             "Rojas",
@@ -54,7 +53,7 @@ public sealed class SeedService(
             "Concepción",
             cancellationToken);
 
-        var student2 = await EnsureStudentAsync(
+        _ = await EnsureStudentAsync(
             "estudiante2@ubiobio.cl",
             "Diego",
             "Muñoz",
@@ -90,8 +89,6 @@ public sealed class SeedService(
         {
             await SeedOffersAsync(employer.UserId, employer2.UserId, cancellationToken);
         }
-
-        await SeedDemoConnectionsAsync(student.UserId, student2.UserId, employer.UserId, employer2.UserId, cancellationToken);
 
         logger.LogInformation("Datos iniciales verificados.");
     }
@@ -540,115 +537,113 @@ public sealed class SeedService(
         logger.LogInformation("Se generaron {Count} ofertas ficticias.", toCreate);
     }
 
-    private async Task SeedDemoConnectionsAsync(
-        Guid student1,
-        Guid student2,
-        Guid employer1,
-        Guid employer2,
-        CancellationToken cancellationToken)
+    public async Task RestoreDemoConnectionsAsync(CancellationToken cancellationToken = default)
     {
-        if (await db.Connections.AnyAsync(cancellationToken)) return;
-
-        var employerTags = await db.Tags
-            .Where(t => t.TargetRole == TagTargetRole.Empleador)
-            .ToDictionaryAsync(t => t.Text, t => t, cancellationToken);
-
-        var studentTags = await db.Tags
-            .Where(t => t.TargetRole == TagTargetRole.Estudiante)
-            .ToDictionaryAsync(t => t.Text, t => t, cancellationToken);
-
-        await CreateConnectionAsync(
-            student1, employer1, 5, employerTags["Paga a tiempo"], 5, studentTags["Puntual"], 45, cancellationToken);
-
-        await CreateConnectionAsync(
-            student2, employer1, 5, employerTags["Buena organización"], 4, studentTags["Responsable"], 30, cancellationToken);
-
-        await CreateConnectionAsync(
-            student1, employer2, 4, employerTags["Comunicación clara"], 5, studentTags["Buena comunicación"], 15, cancellationToken);
-
-        await db.SaveChangesAsync(cancellationToken);
-    }
-
-    private async Task CreateConnectionAsync(
-        Guid studentId,
-        Guid employerId,
-        int studentScore,
-        Tag employerTag,
-        int employerScore,
-        Tag studentTag,
-        int daysAgo,
-        CancellationToken cancellationToken)
-    {
-        var acceptedAt = DateTime.UtcNow.AddDays(-daysAgo);
-
-        var proposal = new Proposal
+        var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+        var emails = new[]
         {
-            StudentId = studentId,
-            EmployerId = employerId,
-            Origin = ProposalOrigin.InteresDirecto,
-            Status = ProposalStatus.Aceptada,
-            CreatedAt = acceptedAt.AddDays(-2),
-            RespondedAt = acceptedAt,
+            "estudiante@udec.cl",
+            "estudiante2@ubiobio.cl",
+            "empleador@cafebiobio.cl",
+            "rodrigo@puente.cl",
         };
 
-        var connection = new Connection
+        var demoUsers = new List<ApplicationUser>();
+        foreach (var email in emails)
         {
-            ProposalId = proposal.Id,
-            StudentId = studentId,
-            EmployerId = employerId,
-            Modality = ConnectionModality.SeleccionDirecta,
-            Status = ConnectionStatus.Finalizado,
-            CreatedAt = acceptedAt.AddDays(-2),
-            AcceptedAt = acceptedAt,
-            StudentContacted = true,
-            StudentRespondedAt = acceptedAt.AddDays(1),
-            EmployerAgreement = true,
-            EmployerRespondedAt = acceptedAt.AddDays(2),
-            RatingAvailableAt = acceptedAt.AddDays(7),
-            FinishedAt = acceptedAt.AddDays(9),
-            CloseReason = "finalizado",
-        };
+            var user = await userManager.FindByEmailAsync(email);
+            if (user is null)
+            {
+                logger.LogWarning("No se pudieron restaurar las conexiones demo: falta la cuenta {Email}.", email);
+                return;
+            }
 
-        connection.Ratings.Add(new Rating
+            demoUsers.Add(user);
+        }
+
+        var demoUserIds = demoUsers.Select(u => u.Id).ToList();
+
+        var strategy = db.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
         {
-            ConnectionId = connection.Id,
-            EvaluatorId = studentId,
-            EvaluatedId = employerId,
-            EvaluatorRole = TagTargetRole.Empleador,
-            Score = studentScore,
-            CreatedAt = acceptedAt.AddDays(10),
+            IDbContextTransaction? transaction = db.Database.IsRelational()
+                ? await db.Database.BeginTransactionAsync(cancellationToken)
+                : null;
+
+            await using (transaction)
+            {
+                var affectedConnections = await db.Connections
+                    .Where(c => demoUserIds.Contains(c.StudentId) || demoUserIds.Contains(c.EmployerId))
+                    .ToListAsync(cancellationToken);
+
+                var connectionIds = affectedConnections.Select(c => c.Id).ToList();
+                var connectionLinks = connectionIds.Select(id => $"/conexiones/{id}").ToHashSet();
+
+                var notifications = await db.Notifications
+                    .Where(n => demoUserIds.Contains(n.UserId) || (n.Link != null && n.Link.StartsWith("/conexiones/")))
+                    .ToListAsync(cancellationToken);
+                db.Notifications.RemoveRange(notifications.Where(n =>
+                    demoUserIds.Contains(n.UserId) || connectionLinks.Contains(n.Link!)));
+
+                var consumptions = await db.QuotaConsumptions
+                    .Where(q => demoUserIds.Contains(q.StudentId)
+                                || (q.ConnectionId != null && connectionIds.Contains(q.ConnectionId.Value)))
+                    .ToListAsync(cancellationToken);
+                db.QuotaConsumptions.RemoveRange(consumptions);
+
+                var assignedTags = await db.AssignedTags
+                    .Where(a => demoUserIds.Contains(a.EvaluatorId) || demoUserIds.Contains(a.EvaluatedId))
+                    .ToListAsync(cancellationToken);
+                db.AssignedTags.RemoveRange(assignedTags);
+
+                var applications = await db.OfferApplications
+                    .Include(a => a.Offer)
+                    .Where(a => demoUserIds.Contains(a.StudentId) || demoUserIds.Contains(a.Offer.EmployerId))
+                    .ToListAsync(cancellationToken);
+
+                var now = DateTime.UtcNow;
+                foreach (var offer in applications
+                             .Where(a => a.Status == ApplicationStatus.Aceptada && a.Offer.Status == OfferStatus.Cerrada)
+                             .Select(a => a.Offer)
+                             .DistinctBy(o => o.Id))
+                {
+                    offer.Status = OfferStatus.Abierta;
+                    offer.UpdatedAt = now;
+                }
+
+                db.OfferApplications.RemoveRange(applications);
+
+                var proposals = await db.Proposals
+                    .Where(p => demoUserIds.Contains(p.StudentId) || demoUserIds.Contains(p.EmployerId))
+                    .ToListAsync(cancellationToken);
+                db.Proposals.RemoveRange(proposals);
+                db.Connections.RemoveRange(affectedConnections);
+
+                var penalties = await db.Penalties
+                    .Where(p => demoUserIds.Contains(p.UserId))
+                    .ToListAsync(cancellationToken);
+                db.Penalties.RemoveRange(penalties);
+
+                var reviews = await db.AccountReviews
+                    .Where(r => demoUserIds.Contains(r.UserId))
+                    .ToListAsync(cancellationToken);
+                db.AccountReviews.RemoveRange(reviews);
+
+                foreach (var user in demoUsers)
+                {
+                    user.SuspiciousReason = null;
+                }
+
+                await db.SaveChangesAsync(cancellationToken);
+
+                if (transaction is not null)
+                {
+                    await transaction.CommitAsync(cancellationToken);
+                }
+            }
         });
 
-        connection.Ratings.Add(new Rating
-        {
-            ConnectionId = connection.Id,
-            EvaluatorId = employerId,
-            EvaluatedId = studentId,
-            EvaluatorRole = TagTargetRole.Estudiante,
-            Score = employerScore,
-            CreatedAt = acceptedAt.AddDays(10),
-        });
-
-        db.Proposals.Add(proposal);
-        db.Connections.Add(connection);
-
-        db.AssignedTags.Add(new AssignedTag
-        {
-            EvaluatorId = studentId,
-            EvaluatedId = employerId,
-            TagId = employerTag.Id,
-            SourceConnectionId = connection.Id,
-            UpdatedAt = acceptedAt.AddDays(10),
-        });
-
-        db.AssignedTags.Add(new AssignedTag
-        {
-            EvaluatorId = employerId,
-            EvaluatedId = studentId,
-            TagId = studentTag.Id,
-            SourceConnectionId = connection.Id,
-            UpdatedAt = acceptedAt.AddDays(10),
-        });
+        logger.LogWarning("Conexiones, propuestas y postulaciones demo restablecidas.");
     }
 
     private static Institution NewInstitution(string name, InstitutionType type, string[] domains)

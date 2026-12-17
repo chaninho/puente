@@ -113,7 +113,7 @@ La URL de la demo se comparte por correo.
 | Empleador 2 | `rodrigo@puente.cl` | `Demo1234!` |
 | Administrador | `admin@puente.cl` | `Admin1234!` |
 
-La demo incluye 1.000 ofertas ficticias, cuentas de prueba, conexiones y reputación de ejemplo. No contiene ofertas laborales reales.
+La demo incluye 1.000 ofertas ficticias y cuentas de prueba. Las cuentas demo inician sin conexiones ni reputación; el botón **Restaurar cuentas demo** restablece las claves y deja sus conexiones, invitaciones y postulaciones en cero. No contiene ofertas laborales reales.
 
 La API está en el plan gratuito de Render: la primera carga puede demorar cerca de un minuto. Si no responde al primer intento, espera y recarga.
 

@@ -19,7 +19,7 @@ export function NotificationBell() {
   const { data } = useQuery({
     queryKey: ['notifications'],
     queryFn: async () => (await api.get<NotificationsResponse>('/notifications?take=12')).data,
-    refetchInterval: 60_000,
+    refetchInterval: 30_000,
   })
 
   const markAll = useMutation({
