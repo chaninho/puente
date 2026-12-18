@@ -26,6 +26,7 @@ Render (ASP.NET Core API)
 | Archivos | Cloudflare R2, bucket privado |
 | Correo | Log en demo; SendGrid integrado para producción |
 | Despliegue | Render (API + PostgreSQL), Vercel (frontend) |
+| CI/CD | GitHub Actions (build y pruebas) + auto-deploy en Render y Vercel desde `main` |
 | Pruebas | xUnit + Vitest |
 
 ## Roles y flujo principal
@@ -53,6 +54,7 @@ Render (ASP.NET Core API)
 - El correo, teléfono, foto y certificado del estudiante se revelan solo después de una conexión aceptada.
 - El empleador nunca revela su correo ni teléfono al estudiante.
 - El empleador puede revisar el certificado y el folio, pero la validación de matrícula es responsabilidad suya.
+- Los campos de texto público (título y descripción de oferta, presentación, folio y nombres de empresa) rechazan correos, teléfonos, enlaces y redes sociales para evitar filtrar datos de contacto antes de la conexión.
 
 ### Ofertas y postulaciones
 
@@ -71,7 +73,8 @@ Render (ASP.NET Core API)
 - Estados: **En curso**, **Concretada** y **Sin respuesta**.
 - Existen plazos para confirmar contacto, acuerdo y evaluación.
 - Una conexión sin respuesta puede cerrarse automáticamente.
-- Las evaluaciones se habilitan según el estado y los plazos de la conexión.
+- En invitaciones directas, el estudiante puede confirmar contacto según el tiempo indicado por el empleador (contado desde la aceptación); en ofertas se usa la fecha de inicio del trabajo o el plazo configurado.
+- Las evaluaciones se habilitan al término de la oferta o, si no hay fecha de término (invitación directa u oferta indefinida), tras `Calificacion.EsperaDias` (7 días por defecto). La ventana para calificar es `Calificacion.VentanaDias` (7 días por defecto).
 
 ### Reputación
 
@@ -84,7 +87,8 @@ Render (ASP.NET Core API)
 
 - Catálogos de instituciones, carreras, comunas, habilidades, idiomas y etiquetas.
 - Regiones fijas y comunas administrables.
-- Configuración de umbrales y plazos.
+- Configuración de umbrales, plazos y habilitación de evaluación.
+- Configuración visual de monetización y cupos (aún sin aplicar límites ni cobros reales).
 - Revisión de cuentas sospechosas.
 - Consulta de ofertas abiertas y cerradas.
 
@@ -99,7 +103,7 @@ Propuesta futura, configurable y sujeta a validación:
 - Suscripción mensual.
 - Pack de conexiones adicionales.
 
-El modelo es una propuesta sujeta a validación legal y aprobación por parte de los patrocinadores, totalmente flexible. En el prototipo los cupos están deshabilitados: las conexiones son ilimitadas y no se realizan cobros. Stripe queda preparado como proveedor de gestión de pagos, pero desactivado.
+El modelo es una propuesta sujeta a validación legal y aprobación por parte de los patrocinadores, totalmente flexible. En el prototipo los cupos están deshabilitados: las conexiones son ilimitadas y no se realizan cobros. El panel de administración ya permite configurar visualmente la habilitación de cupos, cantidades y precios referenciales, pero esos valores aún no se conectan con límites ni pagos. Stripe queda preparado como proveedor de gestión de pagos, pero desactivado.
 
 ## Demo
 
@@ -121,7 +125,7 @@ La demo no envía correos reales. Los códigos de verificación y recuperación 
 
 ## Alcance del prototipo
 
-- Cupos y cobros deshabilitados.
+- Cupos y cobros deshabilitados (solo configuración visual en administración).
 - Sin pagos reales.
 - Correo en modo demostración.
 - Archivos persistidos en Cloudflare R2.
@@ -149,15 +153,31 @@ La demo no envía correos reales. Los códigos de verificación y recuperación 
 - **Frontend:** Vercel.
 - **Archivos:** Cloudflare R2.
 - **HTTPS:** provisto por Render y Vercel.
+- **CI:** GitHub Actions ejecuta build y pruebas de backend y frontend en cada push a `main`/`develop` y en pull requests.
+- **CD:** Render y Vercel despliegan automáticamente al integrar cambios en `main`.
+
+## Buenas prácticas
+
+- **Separación en capas y monolito modular:** frontend SPA, API con la lógica de negocio y PostgreSQL/R2 como capa de datos; el navegador nunca accede directo a la base.
+- **DTOs:** la API arma respuestas específicas por rol y no expone entidades completas ni campos privados.
+- **Validación en backend:** DataAnnotations y validadores propios (RUT, teléfono, nombres, datos de contacto) porque el frontend se puede saltar.
+- **Autorización por rol y por recurso:** políticas por rol y validación de pertenencia en los servicios para evitar acceso a recursos de otros usuarios.
+- **Privacidad del contacto:** los datos del estudiante se revelan solo tras una conexión y los textos públicos rechazan datos de contacto.
+- **Secretos fuera del repositorio:** `appsettings.Development.json` y `.env` están ignorados; en despliegue se usan variables de entorno.
+- **Migraciones versionadas y seed idempotente:** EF Core aplica migraciones al iniciar y el seed crea solo lo que falta.
+- **Reglas configurables:** plazos, umbrales y catálogos se administran desde el panel sin recompilar.
+- **Transacciones:** las operaciones críticas (como seleccionar un postulante o restaurar la demo) mantienen consistencia ante errores.
+- **Pruebas y CI/CD:** 109 pruebas automatizadas y ejecución en GitHub Actions antes del despliegue automático.
 
 ## Pruebas
 
 ```text
-Backend: 66 pruebas
-Frontend: 33 pruebas
+Backend: 76 pruebas (xUnit)
+Frontend: 33 pruebas (Vitest)
+Total: 109 pruebas
 ```
 
-También existe integración continua con GitHub Actions para build y pruebas.
+La integración continua con GitHub Actions ejecuta build y pruebas en cada push y pull request.
 
 ## Desarrollo local
 
