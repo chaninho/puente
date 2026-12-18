@@ -107,7 +107,11 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
 )
 
 export const PickerInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
-  function PickerInput({ onClick, onKeyDown, ...props }, ref) {
+  function PickerInput({ onClick, onKeyDown, className, ...props }, ref) {
+    const clearSelection = () => {
+      window.getSelection()?.removeAllRanges()
+    }
+
     const openPicker = (input: HTMLInputElement) => {
       if (input.disabled || input.readOnly) return
       try {
@@ -115,12 +119,15 @@ export const PickerInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTML
       } catch {
         // El navegador mantiene su comportamiento nativo como respaldo.
       }
+      clearSelection()
+      requestAnimationFrame(clearSelection)
     }
 
     return (
       <Input
         ref={ref}
         {...props}
+        className={cn(className, 'picker-input')}
         onClick={(event) => {
           openPicker(event.currentTarget)
           onClick?.(event)
