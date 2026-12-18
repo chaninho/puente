@@ -202,23 +202,6 @@
   }
 }
 
-.picker-input,
-.picker-input::-webkit-datetime-edit,
-.picker-input::-webkit-datetime-edit-fields-wrapper,
-.picker-input::-webkit-datetime-edit-text,
-.picker-input::-webkit-datetime-edit-year-field,
-.picker-input::-webkit-datetime-edit-month-field,
-.picker-input::-webkit-datetime-edit-day-field,
-.picker-input::-webkit-datetime-edit-hour-field,
-.picker-input::-webkit-datetime-edit-minute-field,
-.picker-input::-webkit-datetime-edit-second-field,
-.picker-input::-webkit-datetime-edit-millisecond-field,
-.picker-input::-webkit-datetime-edit-meridiem-field {
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-.picker-input::selection {
-  background: transparent;
-  color: inherit;
+.picker-input {
+  pointer-events: none;
 }
