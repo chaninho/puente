@@ -249,6 +249,7 @@ export function OfferFormPage() {
       />
 
       <form
+        noValidate
         onSubmit={(event) => {
           event.preventDefault()
           mutation.mutate()
