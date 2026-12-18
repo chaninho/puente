@@ -13,6 +13,7 @@ import {
   Field,
   Input,
   PageLoader,
+  PickerInput,
   SectionHeader,
   Select,
   Textarea,
@@ -367,7 +368,7 @@ export function OfferFormPage() {
 
           {values.type === 'Puntual' && values.isSingleDay ? (
             <Field label="Día del servicio" htmlFor="startDate">
-              <Input
+              <PickerInput
                 id="startDate"
                 type="date"
                 value={values.startDate}
@@ -380,7 +381,7 @@ export function OfferFormPage() {
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Inicio del servicio" htmlFor="startDate">
-                <Input
+                <PickerInput
                   id="startDate"
                   type="date"
                   value={values.startDate}
@@ -388,7 +389,7 @@ export function OfferFormPage() {
                 />
               </Field>
               <Field label="Fin del servicio" htmlFor="endDate">
-                <Input
+                <PickerInput
                   id="endDate"
                   type="date"
                   disabled={values.type === 'Fija' && values.isIndefinite}
@@ -539,7 +540,7 @@ export function OfferFormPage() {
                 </Select>
               </Field>
               <Field label="Desde">
-                <Input
+                <PickerInput
                   type="time"
                   value={row.startTime}
                   onChange={(event) => {
@@ -550,7 +551,7 @@ export function OfferFormPage() {
                 />
               </Field>
               <Field label="Hasta">
-                <Input
+                <PickerInput
                   type="time"
                   value={row.endTime}
                   onChange={(event) => {

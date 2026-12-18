@@ -41,6 +41,7 @@ import {
   Field,
   Input,
   PageLoader,
+  PickerInput,
   Select,
   SectionHeader,
   Textarea,
@@ -583,7 +584,7 @@ function StudentProfileForm({ profile, onSaved }: { profile: StudentMe; onSaved:
                   </Select>
                 </Field>
                 <Field label="Desde">
-                  <Input
+                  <PickerInput
                     type="time"
                     value={row.startTime.slice(0, 5)}
                     onChange={(event) =>
@@ -596,7 +597,7 @@ function StudentProfileForm({ profile, onSaved }: { profile: StudentMe; onSaved:
                   />
                 </Field>
                 <Field label="Hasta">
-                  <Input
+                  <PickerInput
                     type="time"
                     value={row.endTime.slice(0, 5)}
                     onChange={(event) =>

@@ -106,6 +106,37 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   },
 )
 
+export const PickerInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
+  function PickerInput({ onClick, onKeyDown, ...props }, ref) {
+    const openPicker = (input: HTMLInputElement) => {
+      if (input.disabled || input.readOnly) return
+      try {
+        ;(input as HTMLInputElement & { showPicker?: () => void }).showPicker?.()
+      } catch {
+        // El navegador mantiene su comportamiento nativo como respaldo.
+      }
+    }
+
+    return (
+      <Input
+        ref={ref}
+        {...props}
+        onClick={(event) => {
+          openPicker(event.currentTarget)
+          onClick?.(event)
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            openPicker(event.currentTarget)
+          }
+          onKeyDown?.(event)
+        }}
+      />
+    )
+  },
+)
+
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
   function Textarea({ className, ...props }, ref) {
     return <textarea ref={ref} className={cn(controlClasses, 'min-h-28 py-3', className)} {...props} />
