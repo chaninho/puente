@@ -17,6 +17,7 @@ import {
   Select,
   Textarea,
 } from '@/components/ui'
+import { RegionCommuneFields } from '@/components/RegionCommuneFields'
 import { SkillPicker } from '@/components/SkillPicker'
 
 interface AvailabilityRow {
@@ -344,21 +345,12 @@ export function OfferFormPage() {
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
             Lugar y fechas del servicio
           </p>
-          <Field label="Comuna" htmlFor="communeId" className="sm:max-w-xs">
-            <Select
-              id="communeId"
-              required
-              value={values.communeId}
-              onChange={(event) => set('communeId', event.target.value)}
-            >
-              <option value="">Selecciona…</option>
-              {communes.data?.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.region} · {item.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
+          <RegionCommuneFields
+            communes={communes.data}
+            communeId={values.communeId}
+            onCommuneChange={(communeId) => set('communeId', communeId)}
+            emptyLabel="Selecciona una comuna"
+          />
 
           {values.type === 'Puntual' && (
             <Checkbox
