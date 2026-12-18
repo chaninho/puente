@@ -167,14 +167,14 @@ La demo no envía correos reales. Los códigos de verificación y recuperación 
 - **Migraciones versionadas y seed idempotente:** EF Core aplica migraciones al iniciar y el seed crea solo lo que falta.
 - **Reglas configurables:** plazos, umbrales y catálogos se administran desde el panel sin recompilar.
 - **Transacciones:** las operaciones críticas (como seleccionar un postulante o restaurar la demo) mantienen consistencia ante errores.
-- **Pruebas y CI/CD:** 109 pruebas automatizadas y ejecución en GitHub Actions antes del despliegue automático.
+- **Pruebas y CI/CD:** 155 pruebas automatizadas (incluye autenticación y autorización por rol) y ejecución en GitHub Actions antes del despliegue automático.
 
 ## Pruebas
 
 ```text
-Backend: 76 pruebas (xUnit)
+Backend: 122 pruebas (xUnit, incluye autenticación y autorización por rol)
 Frontend: 33 pruebas (Vitest)
-Total: 109 pruebas
+Total: 155 pruebas
 ```
 
 La integración continua con GitHub Actions ejecuta build y pruebas en cada push y pull request.
